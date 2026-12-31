@@ -11,6 +11,7 @@ local GUARD = nil
 pcall(function() GUARD = require("s2_guard") end)
 
 local W = {}
+local s2p = require("s2_prog") -- [S2_TRACE_REMOVE]
 
 -- Direct console trace was removed: Artemis renders at frame boundaries, so
 -- anything printed inside a phase is invisible until the phase returns. A hang
@@ -459,6 +460,7 @@ function W.install_address_header(rt, fs, setup, config, campaign_state, desired
                 end
                 step_attempts = step_attempts + 1
                 waves_total   = waves_total + 1
+                if _G.S2_PROGRESS_FILE then s2p.log("W", stage_name .. ":" .. step_idx .. ":" .. step_attempts) end -- [S2_TRACE_REMOVE]
 
                 if not GUARD.write_dirty(rt, fs, setup, config,
                         campaign_state.dirtyWriteBuf, campaign_state.dirtyWritePkt) then

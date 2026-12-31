@@ -66,8 +66,15 @@ console's IP in the **Console** panel, then click **Upload save to console**. Th
 `tools/upload-semi-untethered.cjs --host <ip>`, which:
 
 - strips Lua comments and checks every file against the 28,600-byte wire cap,
-- uploads the 24 modules in `lua/` to `save:/`,
+- uploads the Lua modules in `lua/` to `save:/` (24 modules + temporary `s2_prog.lua`),
 - invokes `nn::fs::CommitSaveData("save")` so they persist across reboots.
+
+<!-- [S2_TRACE_REMOVE] Temporary default-off Stage B progress trace (Patch 1):
+     lua/s2_prog.lua is uploaded as a 25th module only while Stage B tracing is present.
+     Milestones are buffered in RAM during promotion (no fsp-srv I/O) and flushed to
+     save:/s2_prog.log only at a verified-safe end of run. Control it from the PC with
+     `node tools/s2-trace.cjs on|off|read --host <ip>` while the launcher HTTP server is
+     running (Y). Remove this note and s2_prog.lua for the final chain. -->
 
 From the command line:
 
@@ -81,7 +88,7 @@ node tools/upload-semi-untethered.cjs --host 192.168.1.50    # upload
 ```text
 gui/ns2-gui.cjs              local HTTP server (state, log, upload, kaiHEN, SD setup)
 gui/ns2-gui.html             the single page
-lua/                         the 24 on-console Lua 5.1 modules
+lua/                         the on-console Lua 5.1 modules (24 + temporary s2_prog.lua)
 tools/upload-semi-untethered.cjs   comment stripping, wire-cap check, save:/ upload
 tools/prepare-sd.cjs         copy the kaiHEN release to the SD card
 tools/kaihen-release.cjs     download / install kaiHEN releases (GitHub or local)

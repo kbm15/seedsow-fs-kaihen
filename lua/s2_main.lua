@@ -114,8 +114,12 @@ function M.run_single_attempt(rt, fs, attempt_idx, log_fn, carried_schedule)
             return
         end
 
-        local prom = PROMOTE.qualify_and_promote(rt, fs, setup, config, campaign_state,
-            alias_res, rel.pointerCandidates, log, is_stop_pressed)
+        local s2p = require("s2_prog") -- [S2_TRACE_REMOVE]
+        local tr_on = s2p.begin(rt, fs, setup and setup.handles and setup.handles.savedHandle or 0, log) -- [S2_TRACE_REMOVE]
+        local ok_tr, prom = pcall(PROMOTE.qualify_and_promote, rt, fs, setup, config, campaign_state,
+            alias_res, rel.pointerCandidates, log, is_stop_pressed) -- [S2_TRACE_REMOVE]
+        if tr_on then s2p.close() end -- [S2_TRACE_REMOVE]
+        if not ok_tr then error(prom, 0) end -- [S2_TRACE_REMOVE]
         promote_ms = math.floor((rt.now_ms() - t_p0) + 0.5)
         if prom.ok and prom.promotionRetained then
             promoted_ok = true
@@ -340,6 +344,7 @@ function M.run(opts)
                 rt.wait_ms(RETRY_PAUSE_MS)
             else
                 buf_log("STATE IS SAFE TO POWER OFF: attempts exhausted." .. HALT)
+                pcall(require("s2_prog").flush, rt, fs) -- [S2_TRACE_REMOVE]
                 flush_logs(rt, fs)
                 return {ok = false, exhausted = true, logs = log_lines}
             end
@@ -352,6 +357,7 @@ function M.run(opts)
         local total_ms = math.floor((rt.now_ms() - t_run0) + 0.5)
         buf_log(string.format("SUMMARY: Prep=%dms Race=%dms Promote=%dms | Total=%dms",
             prep_ms, race_ms, promote_ms, total_ms))
+        pcall(require("s2_prog").flush, rt, fs) -- [S2_TRACE_REMOVE]
         flush_logs(rt, fs)
         return {ok = true, promoted = true, logs = log_lines}
     end
@@ -368,6 +374,7 @@ function M.run(opts)
         flush_logs(rt, fs)
         error(startup_or_err)
     end
+    pcall(require("s2_prog").flush, rt, fs) -- [S2_TRACE_REMOVE]
     flush_logs(rt, fs)
     return {ok = true, promoted = true, henStartup = startup_or_err, logs = log_lines}
 end
@@ -565,8 +572,12 @@ function M.start_frame_runner()
                 phase = next_phase
 
             elseif phase == "promote" then
-                local prom = PROMOTE.qualify_and_promote(rt, fs, setup, config, campaign_state,
-                    alias_res, rel_res.pointerCandidates, buf_log, should_stop)
+                local s2p = require("s2_prog") -- [S2_TRACE_REMOVE]
+                local tr_on = s2p.begin(rt, fs, setup and setup.handles and setup.handles.savedHandle or 0, buf_log) -- [S2_TRACE_REMOVE]
+                local ok_tr, prom = pcall(PROMOTE.qualify_and_promote, rt, fs, setup, config, campaign_state,
+                    alias_res, rel_res.pointerCandidates, buf_log, should_stop) -- [S2_TRACE_REMOVE]
+                if tr_on then s2p.close() end -- [S2_TRACE_REMOVE]
+                if not ok_tr then error(prom, 0) end -- [S2_TRACE_REMOVE]
                 promote_ms = math.floor((rt.now_ms() - t_p0) + 0.5)
                 if prom.ok and prom.promotionRetained then
                     promoted_ok = true
@@ -641,6 +652,7 @@ function M.start_frame_runner()
                 if user_stopped then
                     -- MINUS was pressed for this attempt: stop even though cleanup verified.
                     buf_log("STATE IS SAFE TO POWER OFF: the next run needs a cold boot." .. HALT)
+                    pcall(require("s2_prog").flush, rt, fs) -- [S2_TRACE_REMOVE]
                     return finish_run()
                 end
                 if attempt < max_attempts then
@@ -660,6 +672,7 @@ function M.start_frame_runner()
                     flush_new_lines()
                 else
                     buf_log("STATE IS SAFE TO POWER OFF: attempts exhausted." .. HALT)
+                    pcall(require("s2_prog").flush, rt, fs) -- [S2_TRACE_REMOVE]
                     return finish_run()
                 end
 
@@ -675,6 +688,8 @@ function M.start_frame_runner()
                 if not ok_kh then
                     buf_log("KAIHEN ERROR: " .. tostring(startup_or_err))
                     buf_log("STATE IS UNKNOWN: Stage C did not finish." .. HALT)
+                else
+                    pcall(require("s2_prog").flush, rt, fs) -- [S2_TRACE_REMOVE]
                 end
                 return finish_run()
             end

@@ -23,13 +23,7 @@ local ZERO_56 = str_rep("\0", 56)
 
 local S = {}
 
-local function prog(tag, msg)
-    if not _G.S2_PROGRESS_FILE then return end
-    pcall(function()
-        local f = io.open(_G.S2_PROGRESS_FILE, "a")
-        if f then f:write(str_format("%s %s\n", tag, tostring(msg))); f:close() end
-    end)
-end
+local prog = require("s2_prog").log -- [S2_TRACE_REMOVE]
 
 local function scan_native_link_str(chunk_str, source_address, seed, links, seen, control_size)
     local length = #chunk_str
@@ -432,6 +426,7 @@ function S.attach(M)
         log(str_format("ROOT: wrappers=%d arrays=%d owners=%d pairs=%d",
             #domain_candidates, #retained_arrays, #retained_owners, #retained_pairs))
 
+        prog("I", "chunks") -- [S2_TRACE_REMOVE]
         local groups = FS.group_domain_candidates(domain_candidates)
         local table_matches = {}
         for _, grp in ipairs(groups) do
@@ -504,6 +499,7 @@ function S.attach(M)
         end
 
         local baseline_str = rr.str
+        prog("I", "table") -- [S2_TRACE_REMOVE]
         local clones = {}
         for _ = 1, 3 do
             local ch = fs.clone_object(opened.handle, domain_id)
@@ -526,6 +522,7 @@ function S.attach(M)
             return {ok = false, rootCandidateRetryable = true}
         end
 
+        prog("I", "clone") -- [S2_TRACE_REMOVE]
         local root_pid = P.u64(baseline_str, 0x30)
         if root_pid <= 1 or root_pid >= 0x1000000 then
             rt.close_handle(opened.handle)

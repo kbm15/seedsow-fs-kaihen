@@ -44,6 +44,7 @@ const FILES = [
   's2_wave.lua',
   's2_race.lua',
   's2_scan.lua',
+  's2_prog.lua', // [S2_TRACE_REMOVE]
   's2_promote.lua',
   's2_calib.lua',
   's2_kh_ro.lua',
@@ -264,6 +265,8 @@ async function main() {
     '    if he.transport == 0 and he.result == 0 then',
     '      fs.remove_scratch_tree(sm.handle, "/hole")',
     '    end',
+    '    pcall(function() fs.ipc_delete_file(sm.handle, "/s2_prog.log") end) -- [S2_TRACE_REMOVE]',
+    '    pcall(function() fs.ipc_delete_file(sm.handle, "/s2_trace_on.flag") end) -- [S2_TRACE_REMOVE]',
     '    local dbuf, draw = rt.alloc_page(0x10000, false)',
     '    local wpkt, wpkt_raw = rt.alloc_page(0x2000, false)',
     '    local fast_block = table.concat({',
